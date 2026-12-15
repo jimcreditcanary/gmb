@@ -2,3 +2,6 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@vercel/functions@4.0.1'
+  - '@vercel/oidc@6.0.1'

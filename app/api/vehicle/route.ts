@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientKey, limited } from "@/lib/rate-limit";
 
 /**
  * Registration → vehicle facts, via the DVLA Vehicle Enquiry Service (DVLA_API_KEY).
  * Returns only what the car-loan journey shows; the key never leaves the server. Without a key the route says so and the page falls back to a price field.
  */
 const VES = "https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles";
-const hits = new Map<string, number[]>();
-const limited = (ip: string, n = 10, windowMs = 60_000) => { const now = Date.now(); const arr = (hits.get(ip) || []).filter((t) => now - t < windowMs); arr.push(now); hits.set(ip, arr); return arr.length > n; };
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  if (limited(ip)) return NextResponse.json({ error: "Too many lookups. Please wait a minute and try again." }, { status: 429 });
+  if (await limited("vehicle", clientKey(req.headers))) return NextResponse.json({ error: "Too many lookups. Please wait a minute and try again." }, { status: 429 });
   const body = await req.json().catch(() => ({}));
   const registration = String(body.registration || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!/^[A-Z0-9]{2,7}$/.test(registration)) return NextResponse.json({ error: "Please enter a valid UK registration." }, { status: 400 });
